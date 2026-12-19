@@ -229,6 +229,16 @@
 
   /* ---------- Perfumes ---------- */
   let produtoAtual = null;
+  const quantidadesPerfume = new Map();
+
+  function mudarQuantidade(id, delta) {
+    const p = TG.perfumes(true).find(x => x.id === id);
+    if (!p) return;
+    const max = Math.min(5, p.estoque);
+    const atual = quantidadesPerfume.get(id) || 1;
+    quantidadesPerfume.set(id, Math.max(1, Math.min(max, atual + delta)));
+    renderPerfumes();
+  }
 
   function renderPerfumes() {
     const lista = TG.perfumes(true);
@@ -244,8 +254,10 @@
     raiz.innerHTML = lista.map(p => {
       const esgotado = p.estoque <= 0;
       const baixo = !esgotado && p.estoque <= 3;
+      const qtd = Math.min(quantidadesPerfume.get(p.id) || 1, Math.max(1, p.estoque));
+      quantidadesPerfume.set(p.id, qtd);
       return `
-        <article class="card">
+        <article class="card" data-perfume="${esc(p.id)}">
           <div class="media empty" data-foto="${/^https?:\/\//.test(p.foto || '') ? esc(p.foto) : ''}" role="img" aria-label="${esc(p.nome)}">
             ${ICONE_FRASCO}<span>Foto em breve</span>
             <span class="badge badge-beta">BETA</span>
@@ -253,11 +265,19 @@
           </div>
           <div class="card-body">
             <h3 class="card-title">${esc(p.nome)}</h3>
-            <p class="card-loc">${esc(p.volumeMl)} ml</p>
             <p class="muted small" style="margin:0">${esc(p.descricao || '')}</p>
-            <div class="perfume-price-line" style="margin-top:auto">
-              <span class="price" style="margin:0;padding:0"><small>Preço</small>${BRL.format(p.preco)}</span>
-              <span class="stock ${baixo ? 'low' : ''}">${esgotado ? 'Esgotado' : baixo ? `Últimas ${p.estoque} unidades` : `${p.estoque} em estoque`}</span>
+            <ul class="card-meta">
+              <li>${esc(p.volumeMl)} ml</li>
+              <li class="${baixo ? 'stock low' : 'stock'}">${esgotado ? 'Esgotado' : baixo ? `Últimas ${p.estoque} unidades` : `${p.estoque} em estoque`}</li>
+            </ul>
+            <div class="price"><small>Preço unitário</small>${BRL.format(p.preco)}</div>
+            <div class="perfume-foot">
+              <div class="stepper" role="group" aria-label="Quantidade de ${esc(p.nome)}">
+                <button type="button" data-menos="${esc(p.id)}" aria-label="Diminuir quantidade" ${qtd <= 1 ? 'disabled' : ''}>−</button>
+                <output aria-live="polite">${qtd}</output>
+                <button type="button" data-mais="${esc(p.id)}" aria-label="Aumentar quantidade" ${qtd >= Math.min(5, p.estoque) ? 'disabled' : ''}>+</button>
+              </div>
+              <span class="total"><small>Total</small>${BRL.format(p.preco * qtd)}</span>
             </div>
             <div class="card-actions">
               <button type="button" class="btn" data-comprar="${esc(p.id)}" ${esgotado ? 'disabled' : ''}>${esgotado ? 'Esgotado' : 'Comprar'}</button>
@@ -280,6 +300,7 @@
       o.value = q; o.textContent = q;
       sel.appendChild(o);
     }
+    sel.value = String(Math.min(quantidadesPerfume.get(p.id) || 1, Math.min(p.estoque, 5)));
     $('#cp-form').reset();
     $('#cp-form').hidden = false;
     $('#cp-ok').hidden = true;
@@ -344,7 +365,11 @@
     });
     $('#lista-perfumes').addEventListener('click', ev => {
       const b = ev.target.closest('[data-comprar]');
-      if (b) abrirCompra(b.dataset.comprar);
+      if (b) { abrirCompra(b.dataset.comprar); return; }
+      const m = ev.target.closest('[data-menos]');
+      if (m) mudarQuantidade(m.dataset.menos, -1);
+      const q = ev.target.closest('[data-mais]');
+      if (q) mudarQuantidade(q.dataset.mais, 1);
     });
 
     ['#f-busca'].forEach(s => $(s).addEventListener('input', renderImoveis));
