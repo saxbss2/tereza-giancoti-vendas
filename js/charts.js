@@ -45,8 +45,8 @@
     for (let i = 0; i <= linhas; i++) {
       const valor = (maximo / linhas) * i;
       const y = m.t + ih - (ih * i) / linhas;
-      svg.appendChild(el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: '#e7e5df', 'stroke-width': 1 }));
-      svg.appendChild(el('text', { x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#6b6b70' }, Math.round(valor)));
+      svg.appendChild(el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: '#e8dfd0', 'stroke-width': 1 }));
+      svg.appendChild(el('text', { x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#7a6e5f' }, Math.round(valor)));
     }
 
     // Rótulos X (um a cada N para não embolar)
@@ -83,7 +83,7 @@
 
     labels.forEach((rot, i) => {
       if (i % passo !== 0 && i !== labels.length - 1) return;
-      svg.appendChild(el('text', { x: xDe(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#6b6b70' }, rot));
+      svg.appendChild(el('text', { x: xDe(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#7a6e5f' }, rot));
     });
 
     const wrap = document.createElement('div');

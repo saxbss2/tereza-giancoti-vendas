@@ -126,8 +126,8 @@
       tipo: tipoGrafico,
       labels: m.labels,
       series: [
-        { nome: 'Agendamentos', cor: '#1f3d36', valores: m.agendamentos },
-        { nome: 'Pedidos', cor: '#9a7b35', valores: m.pedidos },
+        { nome: 'Agendamentos', cor: '#4a3826', valores: m.agendamentos },
+        { nome: 'Pedidos', cor: '#9a7548', valores: m.pedidos },
         { nome: 'Contatos', cor: '#3f6f8f', valores: m.contatos }
       ]
     });
