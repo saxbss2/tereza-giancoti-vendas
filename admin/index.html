@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel · Tereza Giancoti</title>
+  <meta name="theme-color" content="#fafaf7" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f3d36'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+
+  <!-- Login -->
+  <main id="adm-login" class="adm-login">
+    <form class="creci-card" id="login-form" novalidate>
+      <div>
+        <p class="eyebrow" style="margin:0 0 .25rem">Área da corretora</p>
+        <h1 style="font-size:1.6rem;margin:0">Entrar no painel</h1>
+      </div>
+      <div class="field">
+        <label for="login-usuario">Usuário</label>
+        <input class="input" id="login-usuario" type="text" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="login-senha">Senha</label>
+        <input class="input" id="login-senha" type="password" autocomplete="current-password" required aria-describedby="login-erro" />
+        <span class="field-error" id="login-erro" role="alert"></span>
+      </div>
+      <button type="submit" class="btn btn-block" id="login-enviar">Entrar</button>
+      <a class="small muted" href="../">Voltar para o site</a>
+    </form>
+  </main>
+
+  <!-- Painel -->
+  <div class="adm-shell" id="adm-app" hidden>
+    <aside class="adm-side" aria-label="Menu do painel">
+      <div class="adm-brand">Tereza Giancoti<br /><span class="muted small" style="font-weight:400">Painel · CRECI-MG 41464</span></div>
+      <button class="tab" data-tab="painel" aria-current="page">Painel</button>
+      <button class="tab" data-tab="imoveis">Imóveis</button>
+      <button class="tab" data-tab="perfumes">Perfumes <span class="small muted">BETA</span></button>
+      <button class="tab" data-tab="agenda">Agenda</button>
+      <button class="tab" data-tab="leads">Agendamentos <span class="count" id="badge-leads" hidden>0</span></button>
+      <button class="tab" data-tab="pedidos">Pedidos</button>
+      <div class="group" style="display:flex;gap:.25rem;flex-wrap:wrap">
+        <a class="tab" href="../" style="text-decoration:none">Ver site</a>
+        <button class="tab" id="sair">Sair</button>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+
+      <!-- PAINEL / DASHBOARD -->
+      <section data-view="painel" aria-labelledby="h-painel">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-painel">Painel</h1>
+            <p class="muted small" style="margin:0">Agendamentos, pedidos e contatos no período.</p>
+          </div>
+          <div class="field" style="min-width:180px">
+            <label for="adm-periodo">Período</label>
+            <select class="select" id="adm-periodo">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="k-label">Agendamentos</div><div class="k-value" id="kpi-agend">0</div><div class="k-sub">no período</div></div>
+          <div class="kpi"><div class="k-label">Pedidos de perfume</div><div class="k-value" id="kpi-ped">0</div><div class="k-sub">no período · BETA</div></div>
+          <div class="kpi"><div class="k-label">Contatos</div><div class="k-value" id="kpi-cont">0</div><div class="k-sub">cliques no WhatsApp e Instagram</div></div>
+          <div class="kpi"><div class="k-label">Imóveis ativos</div><div class="k-value" id="kpi-imoveis">0</div><div class="k-sub">visíveis no site</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Movimento</h2>
+            <div class="seg" role="group" aria-label="Tipo de gráfico">
+              <button type="button" data-tipo="linha" aria-pressed="true">Linhas</button>
+              <button type="button" data-tipo="coluna" aria-pressed="false">Colunas</button>
+            </div>
+          </div>
+          <div id="grafico"></div>
+        </div>
+      </section>
+
+      <!-- IMÓVEIS -->
+      <section data-view="imoveis" hidden aria-labelledby="h-imoveis">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-imoveis">Imóveis</h1>
+            <p class="muted small" style="margin:0">Pause um imóvel para tirá-lo do site sem apagar.</p>
+          </div>
+          <div class="actions"><button class="btn" data-novo="imovel">Novo imóvel</button></div>
+        </div>
+        <div class="list" id="lista-imoveis-adm"></div>
+      </section>
+
+      <!-- PERFUMES -->
+      <section data-view="perfumes" hidden aria-labelledby="h-perfumes">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-perfumes">Perfumes <span class="badge-beta badge" style="position:static;font-size:.75rem;vertical-align:middle">BETA</span></h1>
+            <p class="muted small" style="margin:0">Produtos, preços e estoque da loja.</p>
+          </div>
+          <div class="actions"><button class="btn" data-novo="perfume">Novo perfume</button></div>
+        </div>
+        <div class="list" id="lista-perfumes-adm"></div>
+      </section>
+
+      <!-- AGENDA -->
+      <section data-view="agenda" hidden aria-labelledby="h-agenda">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-agenda">Agenda</h1>
+            <p class="muted small" style="margin:0">Escolha um dia e defina se ele aparece para os clientes.</p>
+          </div>
+        </div>
+        <div class="agenda">
+          <div class="panel">
+            <div id="adm-cal"></div>
+            <div class="legend" style="margin-top:1rem" aria-hidden="true">
+              <span><i class="l-free"></i>Disponível</span>
+              <span><i class="l-busy"></i>Indisponível</span>
+              <span><i class="l-past"></i>Passado</span>
+            </div>
+          </div>
+          <div class="agenda-side">
+            <div class="panel">
+              <div class="day-info" id="dia-info" aria-live="polite">Escolha um dia no calendário.</div>
+              <div class="stack" style="margin-top:1rem">
+                <button class="btn btn-wa btn-block" id="dia-liberar" disabled>Liberar dia para clientes</button>
+                <button class="btn btn-danger btn-block" id="dia-bloquear" disabled>Bloquear dia</button>
+                <button class="btn btn-ghost btn-block" id="dia-padrao" disabled>Voltar ao padrão da semana</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h2 style="font-size:1rem;margin:0 0 .5rem">Agendamentos deste dia</h2>
+              <div class="list" id="dia-leads"><p class="muted small" style="margin:0">Nenhum agendamento.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AGENDAMENTOS / LEADS -->
+      <section data-view="leads" hidden aria-labelledby="h-leads">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-leads">Agendamentos</h1>
+            <p class="muted small" style="margin:0">Clientes que escolheram um dia para consultoria.</p>
+          </div>
+          <div class="actions"><button class="btn btn-ghost" id="exportar-leads">Exportar CSV</button></div>
+        </div>
+        <div id="banner-novos"></div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Recebido em</th>
+                  <th scope="col">Imóvel</th>
+                  <th scope="col">Dia escolhido</th>
+                  <th scope="col">E-mail</th>
+                  <th scope="col">Telefone</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-leads"></tbody>
+            </table>
+          </div>
+          <p class="empty-state" id="vazio-leads" hidden style="margin:1rem 0 0">Nenhum agendamento ainda. Eles aparecem aqui assim que um cliente confirmar um dia.</p>
+        </div>
+      </section>
+
+      <!-- PEDIDOS -->
+      <section data-view="pedidos" hidden aria-labelledby="h-pedidos">
+        <div class="adm-top">
+          <div>
+            <h1 id="h-pedidos">Pedidos</h1>
+            <p class="muted small" style="margin:0">Compras de perfume. Marque como pago quando confirmar.</p>
+          </div>
+        </div>
+        <div class="list" id="lista-pedidos"></div>
+        <p class="empty-state" id="vazio-pedidos" hidden>Nenhum pedido ainda.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Diálogo: imóvel -->
+  <dialog id="dlg-imovel" aria-labelledby="dlg-imovel-titulo">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="dlg-imovel-titulo">Novo imóvel</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <form id="form-imovel" class="form-grid" novalidate>
+        <input type="hidden" id="imovel-id" />
+        <div class="field full"><label for="imovel-titulo">Título</label><input class="input" id="imovel-titulo" required /><span class="field-error" data-erro-de="imovel-titulo"></span></div>
+        <div class="field"><label for="imovel-bairro">Bairro</label><input class="input" id="imovel-bairro" required /><span class="field-error" data-erro-de="imovel-bairro"></span></div>
+        <div class="field"><label for="imovel-cidade">Cidade</label><input class="input" id="imovel-cidade" value="Betim" required /></div>
+        <div class="field"><label for="imovel-valor">Valor (R$)</label><input class="input" id="imovel-valor" type="number" min="1" step="1000" inputmode="numeric" required /><span class="field-error" data-erro-de="imovel-valor"></span></div>
+        <div class="field"><label for="imovel-area">Área (m²)</label><input class="input" id="imovel-area" type="number" min="1" step="1" inputmode="numeric" /></div>
+        <div class="field"><label for="imovel-quartos">Quartos</label><input class="input" id="imovel-quartos" type="number" min="0" step="1" inputmode="numeric" value="1" /></div>
+        <div class="field"><label for="imovel-vagas">Vagas</label><input class="input" id="imovel-vagas" type="number" min="0" step="1" inputmode="numeric" value="0" /></div>
+        <div class="field"><label for="imovel-status">Aparece no site?</label>
+          <select class="select" id="imovel-status"><option value="ativo">Sim, ativo</option><option value="pausado">Não, pausado</option></select>
+        </div>
+        <div class="field full"><label for="imovel-foto">Link da foto (https)</label><input class="input" id="imovel-foto" type="url" placeholder="https://..." /><span class="field-hint">Deixe em branco para mostrar "Foto em breve".</span><span class="field-error" data-erro-de="imovel-foto"></span></div>
+        <div class="field full"><label for="imovel-desc">Detalhes</label><textarea class="textarea" id="imovel-desc"></textarea></div>
+        <div class="full sheet-foot">
+          <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn">Salvar imóvel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Diálogo: perfume -->
+  <dialog id="dlg-perfume" aria-labelledby="dlg-perfume-titulo">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="dlg-perfume-titulo">Novo perfume</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <form id="form-perfume" class="form-grid" novalidate>
+        <input type="hidden" id="perfume-id" />
+        <div class="field full"><label for="perfume-nome">Nome</label><input class="input" id="perfume-nome" required /><span class="field-error" data-erro-de="perfume-nome"></span></div>
+        <div class="field"><label for="perfume-preco">Preço (R$)</label><input class="input" id="perfume-preco" type="number" min="0.01" step="0.01" inputmode="decimal" required /><span class="field-error" data-erro-de="perfume-preco"></span></div>
+        <div class="field"><label for="perfume-volume">Volume (ml)</label><input class="input" id="perfume-volume" type="number" min="1" step="1" inputmode="numeric" /></div>
+        <div class="field"><label for="perfume-estoque">Estoque</label><input class="input" id="perfume-estoque" type="number" min="0" step="1" inputmode="numeric" value="0" /></div>
+        <div class="field"><label for="perfume-status">Aparece na loja?</label>
+          <select class="select" id="perfume-status"><option value="ativo">Sim, ativo</option><option value="pausado">Não, pausado</option></select>
+        </div>
+        <div class="field full"><label for="perfume-foto">Link da foto (https)</label><input class="input" id="perfume-foto" type="url" placeholder="https://..." /><span class="field-error" data-erro-de="perfume-foto"></span></div>
+        <div class="field full"><label for="perfume-desc">Descrição</label><textarea class="textarea" id="perfume-desc"></textarea></div>
+        <div class="full sheet-foot">
+          <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn">Salvar perfume</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/calendar.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>
