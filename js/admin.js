@@ -127,8 +127,8 @@
       labels: m.labels,
       series: [
         { nome: 'Agendamentos', cor: '#4a3826', valores: m.agendamentos },
-        { nome: 'Pedidos', cor: '#9a7548', valores: m.pedidos },
-        { nome: 'Contatos', cor: '#3f6f8f', valores: m.contatos }
+        { nome: 'Pedidos', cor: '#b8915a', valores: m.pedidos },
+        { nome: 'Contatos', cor: '#5f8293', valores: m.contatos }
       ]
     });
   }

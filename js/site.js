@@ -1,36 +1,35 @@
-/* Site público: imóveis, agendamento, perfumes (BETA) e contatos. */
+/* Site público: imóveis, agendamento, perfumes (BETA), contatos e efeitos de interface. */
 (function () {
   'use strict';
 
   const cfg = window.TG_CONFIG;
   const TG = window.TGStore;
   const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
   const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
-
-  const ICONE_CASA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
-  const ICONE_FRASCO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v3l1 2v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l1-2z"/><path d="M10 3V2h4v1"/></svg>';
+  const icone = (id, cls) => `<svg${cls ? ` class="${cls}"` : ''} aria-hidden="true"><use href="#${id}" /></svg>`;
 
   const PAGAMENTOS = { pix: 'PIX', credito: 'Cartão de crédito', debito: 'Cartão de débito', boleto: 'Boleto bancário' };
+  const MAX_POR_PEDIDO = 5;
 
   const wa = texto => `https://wa.me/${cfg.whatsapp.numero}?text=${encodeURIComponent(texto)}`;
   const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
   const soDigitos = v => String(v).replace(/\D/g, '');
   const telOk = v => { const d = soDigitos(v); return d.length === 10 || d.length === 11; };
   function mascaraTel(v) {
-    let d = soDigitos(v).slice(0, 11);
+    const d = soDigitos(v).slice(0, 11);
     if (d.length <= 2) return d.length ? `(${d}` : '';
     if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
     if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
     return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   }
-  function dataBR(chave) {
-    const [a, m, d] = chave.split('-');
-    return `${d}/${m}/${a}`;
-  }
+  const dataBR = chave => { const [a, m, d] = chave.split('-'); return `${d}/${m}/${a}`; };
+  const urlFotoOk = u => /^https?:\/\//.test(u || '');
 
   let toastTimer;
   function toast(msg) {
@@ -42,31 +41,60 @@
   }
 
   function erroCampo(input, msgId, texto) {
-    const span = document.getElementById(msgId);
-    span.textContent = texto || '';
+    document.getElementById(msgId).textContent = texto || '';
     input.setAttribute('aria-invalid', texto ? 'true' : 'false');
   }
 
+  /* ---------- Efeitos: revelar ao rolar ---------- */
+  let observador = null;
+  function prepararRevelar() {
+    if (reduzMovimento || !('IntersectionObserver' in window)) {
+      $$('[data-reveal]').forEach(el => el.classList.add('in'));
+      return;
+    }
+    observador = new IntersectionObserver(entradas => {
+      entradas.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('in'); observador.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    $$('[data-reveal]').forEach(el => observador.observe(el));
+  }
+  function revelar(raiz) {
+    const itens = Array.from(raiz.querySelectorAll('[data-reveal]'));
+    itens.forEach((el, i) => {
+      el.style.setProperty('--d', `${Math.min(i, 5) * 0.07}s`);
+      if (observador) observador.observe(el); else el.classList.add('in');
+    });
+  }
+
   /* ---------- Imóveis ---------- */
-  function cardImovel(i) {
-    const temFoto = /^https?:\/\//.test(i.foto || '');
+  function mediaHtml(foto, iconeId, rotulo, extras) {
+    const ok = urlFotoOk(foto);
     return `
-      <article class="card">
-        <div class="media ${temFoto ? '' : 'empty'}" data-foto="${temFoto ? esc(i.foto) : ''}" role="img" aria-label="${esc(i.titulo)}">
-          ${temFoto ? '' : ICONE_CASA + '<span>Foto em breve</span>'}
-          ${i.exemplo ? '<span class="badge badge-ex">Exemplo</span>' : ''}
-        </div>
+      <div class="media ${ok ? '' : 'empty'}" role="img" aria-label="${esc(rotulo)}">
+        ${ok ? `<div class="foto" data-foto="${esc(foto)}"></div>` : `<div class="ph">${icone(iconeId)}<span>Foto em breve</span></div>`}
+        ${extras || ''}
+      </div>`;
+  }
+
+  function cardImovel(i) {
+    const quartos = `${i.quartos} quarto${i.quartos === 1 ? '' : 's'}`;
+    const vagas = `${i.vagas} vaga${i.vagas === 1 ? '' : 's'}`;
+    return `
+      <article class="card" data-reveal>
+        ${mediaHtml(i.foto, 'i-casa', i.titulo, `
+          <span class="loc-chip">${icone('i-pin')}${esc(i.bairro)} · ${esc(i.cidade)}</span>
+          ${i.exemplo ? '<span class="badge badge-ex">Exemplo</span>' : ''}`)}
         <div class="card-body">
           <h3 class="card-title">${esc(i.titulo)}</h3>
-          <p class="card-loc">${esc(i.bairro)} · ${esc(i.cidade)}</p>
-          <ul class="card-meta">
-            <li>${i.quartos} quarto${i.quartos > 1 ? 's' : ''}</li>
-            <li>${i.vagas} vaga${i.vagas !== 1 ? 's' : ''}</li>
-            <li>${i.area} m²</li>
+          <ul class="card-meta" aria-label="Características">
+            <li>${icone('i-cama')}${quartos}</li>
+            <li>${icone('i-carro')}${vagas}</li>
+            ${i.area ? `<li>${icone('i-area')}${i.area} m²</li>` : ''}
           </ul>
-          <div class="price"><small>Valor</small>${BRL.format(i.valor)}</div>
+          <div class="price"><small>VALOR</small>${BRL.format(i.valor)}</div>
           <div class="card-actions">
-            <button type="button" class="btn" data-agendar="${esc(i.id)}">Agendar sua Consultoria</button>
+            <button type="button" class="btn" data-agendar="${esc(i.id)}">${icone('i-cal')}Agendar sua Consultoria</button>
             <details class="more">
               <summary>Ver detalhes</summary>
               <p>${esc(i.descricao || 'Consulte a corretora para mais detalhes.')}</p>
@@ -77,13 +105,8 @@
   }
 
   function aplicarFotos(raiz) {
-    raiz.querySelectorAll('[data-foto]').forEach(m => {
-      const url = m.getAttribute('data-foto');
-      if (url) {
-        m.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
-        m.classList.remove('empty');
-        m.querySelectorAll('svg, span:not(.badge)').forEach(x => x.remove());
-      }
+    raiz.querySelectorAll('.foto[data-foto]').forEach(el => {
+      el.style.backgroundImage = `url("${el.dataset.foto.replace(/"/g, '%22')}")`;
     });
   }
 
@@ -93,25 +116,25 @@
     const maxValor = Number($('#f-valor').value);
     const ordem = $('#f-ordem').value;
 
-    let lista = TG.imoveis(true).filter(i => {
+    const todos = TG.imoveis(true);
+    const lista = todos.filter(i => {
       const texto = `${i.titulo} ${i.bairro} ${i.cidade}`.toLowerCase();
       return (!busca || texto.includes(busca))
         && (!minQuartos || i.quartos >= minQuartos)
         && (!maxValor || i.valor <= maxValor);
-    });
-    lista.sort((a, b) => ordem === 'maior' ? b.valor - a.valor : a.valor - b.valor);
+    }).sort((a, b) => ordem === 'maior' ? b.valor - a.valor : a.valor - b.valor);
 
     const raiz = $('#lista-imoveis');
     $('#contagem-imoveis').textContent = lista.length
-      ? `${lista.length} imóvel${lista.length > 1 ? 'is' : ''} encontrado${lista.length > 1 ? 's' : ''}`
+      ? `${lista.length} ${lista.length > 1 ? 'imóveis encontrados' : 'imóvel encontrado'}`
       : '';
 
     if (!lista.length) {
-      const temAlgum = TG.imoveis(true).length > 0;
+      const temAlgum = todos.length > 0;
       raiz.innerHTML = `
         <div class="empty-state">
           <h3>${temAlgum ? 'Nenhum imóvel com esses filtros' : 'Novos imóveis em breve'}</h3>
-          <p>${temAlgum ? 'Tente outro bairro ou amplie o valor.' : 'Estamos atualizando a lista. Fale com a Tereza no WhatsApp.'}</p>
+          <p>${temAlgum ? 'Tente outro bairro ou amplie o valor.' : 'A lista está sendo atualizada. Fale com a Tereza no WhatsApp.'}</p>
           ${temAlgum ? '<button type="button" class="btn btn-ghost" id="limpar-filtros">Limpar filtros</button>' : ''}
         </div>`;
       const limpar = $('#limpar-filtros');
@@ -120,6 +143,7 @@
     }
     raiz.innerHTML = lista.map(cardImovel).join('');
     aplicarFotos(raiz);
+    revelar(raiz);
   }
 
   function limparFiltros() {
@@ -131,6 +155,12 @@
 
   /* ---------- Agendamento ---------- */
   const agenda = { imovel: null, email: '', telefone: '', ano: 0, mes: 0, dia: null, minimo: null, maximo: null };
+
+  function etapa(n) {
+    $('#ag-etapa-1').hidden = n !== 1;
+    $('#ag-etapa-2').hidden = n !== 2;
+    $('#pg-2').classList.toggle('on', n === 2);
+  }
 
   function abrirAgendamento(id) {
     const imovel = TG.imoveis(true).find(i => i.id === id);
@@ -144,20 +174,20 @@
     agenda.maximo = new Date(hoje.getFullYear(), hoje.getMonth() + cfg.mesesAdiante, 0);
 
     $('#ag-imovel').textContent = `${imovel.titulo} · ${imovel.bairro}`;
-    $('#ag-etapa-1').hidden = false;
-    $('#ag-etapa-2').hidden = true;
-    $('#ag-email-erro').textContent = '';
-    $('#ag-tel-erro').textContent = '';
+    etapa(1);
+    erroCampo($('#ag-email'), 'ag-email-erro', '');
+    erroCampo($('#ag-tel'), 'ag-tel-erro', '');
     $('#ag-email').value = agenda.email;
     $('#ag-tel').value = agenda.telefone;
+    const btn = $('#ag-confirmar');
+    btn.innerHTML = `${icone('i-whats')}Confirmar e abrir WhatsApp`;
     $('#dlg-agendar').showModal();
     $('#ag-email').focus();
   }
 
   function irParaCalendario() {
     renderCalendarioPublico();
-    $('#ag-etapa-1').hidden = true;
-    $('#ag-etapa-2').hidden = false;
+    etapa(2);
     atualizarResumo();
     const primeiroLivre = document.querySelector('#ag-cal .day.free');
     if (primeiroLivre) primeiroLivre.focus();
@@ -177,8 +207,8 @@
         agenda.ano = novo.getFullYear();
         agenda.mes = novo.getMonth();
         renderCalendarioPublico();
-        const btn = document.querySelector('#ag-cal [data-nav="' + delta + '"]');
-        if (btn && !btn.disabled) btn.focus();
+        const b = document.querySelector(`#ag-cal [data-nav="${delta}"]`);
+        if (b && !b.disabled) b.focus();
       },
       onEscolher(chave) {
         agenda.dia = chave;
@@ -194,8 +224,8 @@
     const btn = $('#ag-confirmar');
     if (agenda.dia) {
       const d = TG.dataDeChave(agenda.dia);
-      const diaSemana = d.toLocaleDateString('pt-BR', { weekday: 'long' });
-      $('#ag-resumo').innerHTML = `Dia escolhido: <strong>${esc(diaSemana)}, ${dataBR(agenda.dia)}</strong>`;
+      const semana = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+      $('#ag-resumo').innerHTML = `Dia escolhido: <strong>${esc(semana)}, ${dataBR(agenda.dia)}</strong>`;
       btn.disabled = false;
     } else {
       $('#ag-resumo').textContent = 'Nenhum dia escolhido ainda.';
@@ -205,7 +235,7 @@
 
   function confirmarAgendamento() {
     if (!agenda.dia || !agenda.imovel) return;
-    const lead = TG.novoLead({
+    TG.novoLead({
       email: agenda.email,
       telefone: soDigitos(agenda.telefone),
       imovelId: agenda.imovel.id,
@@ -221,23 +251,49 @@
       `E-mail: ${agenda.email}`,
       `WhatsApp: ${agenda.telefone}`
     ].join('\n');
-    $('#ag-confirmar').textContent = 'Abrindo WhatsApp…';
-    $('#ag-confirmar').disabled = true;
-    setTimeout(() => { window.location.href = wa(msg); }, 250);
-    return lead;
+    const btn = $('#ag-confirmar');
+    btn.textContent = 'Abrindo WhatsApp…';
+    btn.disabled = true;
+    setTimeout(() => { window.location.href = wa(msg); }, 300);
   }
 
   /* ---------- Perfumes ---------- */
   let produtoAtual = null;
-  const quantidadesPerfume = new Map();
+  const quantidades = new Map();
+  const maxDe = p => Math.max(1, Math.min(MAX_POR_PEDIDO, p.estoque));
 
-  function mudarQuantidade(id, delta) {
-    const p = TG.perfumes(true).find(x => x.id === id);
-    if (!p) return;
-    const max = Math.min(5, p.estoque);
-    const atual = quantidadesPerfume.get(id) || 1;
-    quantidadesPerfume.set(id, Math.max(1, Math.min(max, atual + delta)));
-    renderPerfumes();
+  function cardPerfume(p) {
+    const esgotado = p.estoque <= 0;
+    const baixo = !esgotado && p.estoque <= 3;
+    const qtd = Math.min(quantidades.get(p.id) || 1, maxDe(p));
+    quantidades.set(p.id, qtd);
+    const estoqueTxt = esgotado ? 'Esgotado' : baixo ? `Últimas ${p.estoque}` : `${p.estoque} em estoque`;
+    return `
+      <article class="card" data-perfume="${esc(p.id)}" data-reveal>
+        ${mediaHtml(p.foto, 'i-frasco', p.nome, `
+          <span class="badge badge-beta">BETA</span>
+          ${p.exemplo ? '<span class="badge badge-ex">Exemplo</span>' : ''}`)}
+        <div class="card-body">
+          <h3 class="card-title">${esc(p.nome)}</h3>
+          ${p.descricao ? `<p class="desc">${esc(p.descricao)}</p>` : ''}
+          <ul class="card-meta" aria-label="Características">
+            ${p.volumeMl ? `<li>${icone('i-gota')}${esc(p.volumeMl)} ml</li>` : ''}
+            <li class="${esgotado ? 'out' : baixo ? 'low' : ''}">${icone('i-caixa')}${estoqueTxt}</li>
+          </ul>
+          <div class="price"><small>PREÇO UNITÁRIO</small>${BRL.format(p.preco)}</div>
+          <div class="perfume-foot">
+            <div class="stepper" role="group" aria-label="Quantidade de ${esc(p.nome)}">
+              <button type="button" data-menos="${esc(p.id)}" aria-label="Diminuir quantidade" ${qtd <= 1 || esgotado ? 'disabled' : ''}>−</button>
+              <output aria-live="polite">${esgotado ? 0 : qtd}</output>
+              <button type="button" data-mais="${esc(p.id)}" aria-label="Aumentar quantidade" ${qtd >= maxDe(p) || esgotado ? 'disabled' : ''}>+</button>
+            </div>
+            <span class="total"><small>TOTAL</small><span data-total>${BRL.format(esgotado ? 0 : p.preco * qtd)}</span></span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-gold btn-block" data-comprar="${esc(p.id)}" ${esgotado ? 'disabled' : ''}>${esgotado ? 'Esgotado' : `${icone('i-sacola')}Comprar`}</button>
+          </div>
+        </div>
+      </article>`;
   }
 
   function renderPerfumes() {
@@ -251,41 +307,27 @@
         </div>`;
       return;
     }
-    raiz.innerHTML = lista.map(p => {
-      const esgotado = p.estoque <= 0;
-      const baixo = !esgotado && p.estoque <= 3;
-      const qtd = Math.min(quantidadesPerfume.get(p.id) || 1, Math.max(1, p.estoque));
-      quantidadesPerfume.set(p.id, qtd);
-      return `
-        <article class="card" data-perfume="${esc(p.id)}">
-          <div class="media empty" data-foto="${/^https?:\/\//.test(p.foto || '') ? esc(p.foto) : ''}" role="img" aria-label="${esc(p.nome)}">
-            ${ICONE_FRASCO}<span>Foto em breve</span>
-            <span class="badge badge-beta">BETA</span>
-            ${p.exemplo ? '<span class="badge badge-ex" style="top:auto;bottom:.75rem">Exemplo</span>' : ''}
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${esc(p.nome)}</h3>
-            <p class="muted small" style="margin:0">${esc(p.descricao || '')}</p>
-            <ul class="card-meta">
-              <li>${esc(p.volumeMl)} ml</li>
-              <li class="${baixo ? 'stock low' : 'stock'}">${esgotado ? 'Esgotado' : baixo ? `Últimas ${p.estoque} unidades` : `${p.estoque} em estoque`}</li>
-            </ul>
-            <div class="price"><small>Preço unitário</small>${BRL.format(p.preco)}</div>
-            <div class="perfume-foot">
-              <div class="stepper" role="group" aria-label="Quantidade de ${esc(p.nome)}">
-                <button type="button" data-menos="${esc(p.id)}" aria-label="Diminuir quantidade" ${qtd <= 1 ? 'disabled' : ''}>−</button>
-                <output aria-live="polite">${qtd}</output>
-                <button type="button" data-mais="${esc(p.id)}" aria-label="Aumentar quantidade" ${qtd >= Math.min(5, p.estoque) ? 'disabled' : ''}>+</button>
-              </div>
-              <span class="total"><small>Total</small>${BRL.format(p.preco * qtd)}</span>
-            </div>
-            <div class="card-actions">
-              <button type="button" class="btn" data-comprar="${esc(p.id)}" ${esgotado ? 'disabled' : ''}>${esgotado ? 'Esgotado' : 'Comprar'}</button>
-            </div>
-          </div>
-        </article>`;
-    }).join('');
+    raiz.innerHTML = lista.map(cardPerfume).join('');
     aplicarFotos(raiz);
+    revelar(raiz);
+  }
+
+  // Atualiza só o cartão, sem redesenhar a lista (animação suave)
+  function mudarQuantidade(id, delta) {
+    const p = TG.perfumes(true).find(x => x.id === id);
+    if (!p) return;
+    const atual = quantidades.get(id) || 1;
+    const nova = Math.max(1, Math.min(maxDe(p), atual + delta));
+    if (nova === atual) return;
+    quantidades.set(id, nova);
+    const card = document.querySelector(`[data-perfume="${CSS.escape(id)}"]`);
+    if (!card) return;
+    const out = card.querySelector('output');
+    out.textContent = nova;
+    out.classList.remove('bump'); void out.offsetWidth; out.classList.add('bump');
+    card.querySelector('[data-total]').textContent = BRL.format(p.preco * nova);
+    card.querySelector('[data-menos]').disabled = nova <= 1;
+    card.querySelector('[data-mais]').disabled = nova >= maxDe(p);
   }
 
   function abrirCompra(id) {
@@ -295,18 +337,17 @@
     $('#cp-produto').textContent = p.nome;
     const sel = $('#cp-qtd');
     sel.innerHTML = '';
-    for (let q = 1; q <= Math.min(p.estoque, 5); q++) {
+    for (let q = 1; q <= maxDe(p); q++) {
       const o = document.createElement('option');
       o.value = q; o.textContent = q;
       sel.appendChild(o);
     }
-    sel.value = String(Math.min(quantidadesPerfume.get(p.id) || 1, Math.min(p.estoque, 5)));
     $('#cp-form').reset();
+    sel.value = String(Math.min(quantidades.get(p.id) || 1, maxDe(p)));
     $('#cp-form').hidden = false;
     $('#cp-ok').hidden = true;
-    ['cp-nome', 'cp-email', 'cp-tel'].forEach(x => $('#' + x).setAttribute('aria-invalid', 'false'));
-    ['cp-nome-erro', 'cp-email-erro', 'cp-tel-erro'].forEach(x => $('#' + x).textContent = '');
-    $('#cp-enviar').disabled = false;
+    ['cp-nome', 'cp-email', 'cp-tel'].forEach(x => erroCampo($('#' + x), x + '-erro', ''));
+    $('#cp-slide').reset();
     atualizarTotal();
     $('#dlg-compra').showModal();
     $('#cp-nome').focus();
@@ -318,18 +359,18 @@
     $('#cp-total').textContent = BRL.format(produtoAtual.preco * q);
   }
 
+  // Chamado quando o cliente desliza o botão até o fim.
+  // ev.preventDefault() faz o botão voltar com um tremido.
   function enviarPedido(ev) {
-    ev.preventDefault();
-    if (!produtoAtual) return;
+    if (!produtoAtual) { ev.preventDefault(); return; }
     const nome = $('#cp-nome').value.trim();
     const email = $('#cp-email').value.trim();
     const tel = $('#cp-tel').value;
-    let ok = true;
     erroCampo($('#cp-nome'), 'cp-nome-erro', nome.length < 3 ? 'Informe seu nome completo.' : '');
     erroCampo($('#cp-email'), 'cp-email-erro', emailOk(email) ? '' : 'Confira o e-mail. Ex.: nome@dominio.com');
     erroCampo($('#cp-tel'), 'cp-tel-erro', telOk(tel) ? '' : 'Informe DDD e número. Ex.: (31) 99999-9999');
-    if (nome.length < 3 || !emailOk(email) || !telOk(tel)) ok = false;
-    if (!ok) { $('#cp-form').querySelector('[aria-invalid="true"]').focus(); return; }
+    const invalido = $('#cp-form').querySelector('[aria-invalid="true"]');
+    if (invalido) { ev.preventDefault(); invalido.focus(); return; }
 
     const quantidade = Number($('#cp-qtd').value);
     const pagamento = document.querySelector('input[name="cp-pag"]:checked').value;
@@ -343,18 +384,71 @@
       pagamento,
       cliente: { nome, email, telefone: soDigitos(tel) }
     });
-    if (res.erro) {
-      toast(res.erro);
-      renderPerfumes();
-      return;
-    }
+    if (res.erro) { ev.preventDefault(); toast(res.erro); renderPerfumes(); return; }
 
     const texto = `Olá, Tereza! Fiz um pedido de perfume (BETA).\n\nProduto: ${produtoAtual.nome}\nQuantidade: ${quantidade}\nTotal: ${BRL.format(total)}\nPagamento: ${PAGAMENTOS[pagamento]}\nNome: ${nome}`;
-    $('#cp-ok-texto').textContent = `Pedido de ${quantidade}× ${produtoAtual.nome} (${PAGAMENTOS[pagamento]}), total ${BRL.format(total)}. Guarde este registro e confirme com a Tereza.`;
+    $('#cp-ok-texto').textContent = `${quantidade}× ${produtoAtual.nome} · ${PAGAMENTOS[pagamento]} · total ${BRL.format(total)}. A Tereza confirma o pagamento e a entrega pelo WhatsApp.`;
     $('#cp-ok-wa').href = wa(texto);
-    $('#cp-form').hidden = true;
-    $('#cp-ok').hidden = false;
-    renderPerfumes();
+    quantidades.set(produtoAtual.id, 1);
+    // deixa o cliente ver o "Pedido enviado" no botão antes de trocar a tela
+    setTimeout(() => {
+      $('#cp-form').hidden = true;
+      $('#cp-ok').hidden = false;
+      renderPerfumes();
+    }, 1100);
+  }
+
+  /* ---------- Cabeçalho, menu e barra do celular ---------- */
+  function ligarCabecalho() {
+    const header = $('.site-header');
+    const barra = $('#mobile-bar');
+    const hero = $('.hero');
+    const aoRolar = () => {
+      const y = window.scrollY;
+      header.classList.toggle('scrolled', y > 8);
+      barra.classList.toggle('show', y > (hero ? hero.offsetHeight * 0.6 : 300));
+    };
+    window.addEventListener('scroll', aoRolar, { passive: true });
+    aoRolar();
+
+    // Link da seção atual em destaque
+    if ('IntersectionObserver' in window) {
+      const links = $$('.nav a[href^="#"]');
+      const io = new IntersectionObserver(es => {
+        es.forEach(e => {
+          if (!e.isIntersecting) return;
+          links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + e.target.id)));
+        });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      ['imoveis', 'como-funciona', 'perfumes', 'contato'].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
+    }
+
+    const menu = $('#menu-celular');
+    const abrir = $('#abrir-menu');
+    const fechar = $('#fechar-menu');
+    const setMenu = aberto => {
+      menu.classList.toggle('open', aberto);
+      menu.setAttribute('aria-hidden', String(!aberto));
+      abrir.setAttribute('aria-expanded', String(aberto));
+      document.body.style.overflow = aberto ? 'hidden' : '';
+      (aberto ? fechar : abrir).focus();
+    };
+    abrir.addEventListener('click', () => setMenu(true));
+    fechar.addEventListener('click', () => setMenu(false));
+    menu.addEventListener('click', ev => { if (ev.target.closest('nav a')) setMenu(false); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && menu.classList.contains('open')) setMenu(false); });
+  }
+
+  // Brilho que segue o cursor dentro dos botões
+  function ligarBrilhoBotoes() {
+    if (reduzMovimento) return;
+    document.addEventListener('pointermove', ev => {
+      const b = ev.target.closest && ev.target.closest('.btn');
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      b.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+      b.style.setProperty('--my', `${ev.clientY - r.top}px`);
+    }, { passive: true });
   }
 
   /* ---------- Eventos ---------- */
@@ -367,12 +461,12 @@
       const b = ev.target.closest('[data-comprar]');
       if (b) { abrirCompra(b.dataset.comprar); return; }
       const m = ev.target.closest('[data-menos]');
-      if (m) mudarQuantidade(m.dataset.menos, -1);
+      if (m) { mudarQuantidade(m.dataset.menos, -1); return; }
       const q = ev.target.closest('[data-mais]');
       if (q) mudarQuantidade(q.dataset.mais, 1);
     });
 
-    ['#f-busca'].forEach(s => $(s).addEventListener('input', renderImoveis));
+    $('#f-busca').addEventListener('input', renderImoveis);
     ['#f-quartos', '#f-valor', '#f-ordem'].forEach(s => $(s).addEventListener('change', renderImoveis));
 
     // Agendamento
@@ -392,33 +486,34 @@
       const v = $('#ag-email').value.trim();
       if (v) erroCampo($('#ag-email'), 'ag-email-erro', emailOk(v) ? '' : 'Confira o e-mail. Ex.: nome@dominio.com');
     });
-    $('#ag-tel').addEventListener('input', ev => { ev.target.value = mascaraTel(ev.target.value); });
+    $('#ag-email').addEventListener('input', () => {
+      if ($('#ag-email').getAttribute('aria-invalid') === 'true' && emailOk($('#ag-email').value)) erroCampo($('#ag-email'), 'ag-email-erro', '');
+    });
+    $('#ag-tel').addEventListener('input', ev => {
+      ev.target.value = mascaraTel(ev.target.value);
+      if (ev.target.getAttribute('aria-invalid') === 'true' && telOk(ev.target.value)) erroCampo(ev.target, 'ag-tel-erro', '');
+    });
     $('#ag-tel').addEventListener('blur', () => {
       const v = $('#ag-tel').value;
       if (v) erroCampo($('#ag-tel'), 'ag-tel-erro', telOk(v) ? '' : 'Informe DDD e número. Ex.: (31) 99999-9999');
     });
-    $('#ag-voltar').addEventListener('click', () => {
-      $('#ag-etapa-2').hidden = true;
-      $('#ag-etapa-1').hidden = false;
-      $('#ag-email').focus();
-    });
+    $('#ag-voltar').addEventListener('click', () => { etapa(1); $('#ag-email').focus(); });
     $('#ag-confirmar').addEventListener('click', confirmarAgendamento);
 
     // Compra
     $('#cp-qtd').addEventListener('change', atualizarTotal);
     $('#cp-tel').addEventListener('input', ev => { ev.target.value = mascaraTel(ev.target.value); });
-    $('#cp-form').addEventListener('submit', enviarPedido);
+    $('#cp-slide').addEventListener('confirmar', enviarPedido);
+    $('#cp-form').addEventListener('submit', ev => ev.preventDefault());
 
-    // Fechar diálogos (botões com data-close)
-    document.querySelectorAll('dialog').forEach(d => {
+    // Fechar diálogos: botão com data-close ou toque no fundo
+    $$('dialog').forEach(d => {
       d.addEventListener('click', ev => {
-        if (ev.target.closest('[data-close]')) d.close();
-        // clique no fundo (fora do painel) fecha
-        if (ev.target === d) d.close();
+        if (ev.target.closest('[data-close]') || ev.target === d) d.close();
       });
     });
 
-    // Contatos: conta cliques nos canais oficiais
+    // Contatos: conta cliques nos canais oficiais (dashboard)
     document.addEventListener('click', ev => {
       const a = ev.target.closest('[data-track]');
       if (a) TG.registrarEvento('contato', a.dataset.track);
@@ -427,6 +522,9 @@
 
   function iniciar() {
     $('#ano').textContent = new Date().getFullYear();
+    prepararRevelar();
+    ligarCabecalho();
+    ligarBrilhoBotoes();
     ligarEventos();
     renderImoveis();
     renderPerfumes();
