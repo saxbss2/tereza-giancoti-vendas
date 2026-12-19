@@ -14,6 +14,12 @@ window.TG_CONFIG = {
     exibir: '+55 31 9997-2533'
   },
 
+  // Backend Supabase (chave pública: segura no navegador; as regras de acesso ficam no banco)
+  supabase: {
+    url: 'https://boavofxwvjojsreqbuiw.supabase.co',
+    chavePublica: 'sb_publishable_dBwi4pKuWOselXJWG5PHsQ_kPFec634'
+  },
+
   // Dados de exemplo (imóveis e perfumes fictícios) para ver o layout.
   // Coloque false antes de publicar para começar com a lista vazia.
   DADOS_EXEMPLO: true,
