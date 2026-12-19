@@ -217,7 +217,7 @@
       <div class="row">
         <div>
           <p class="r-title">${esc(p.nome)} ${p.exemplo ? '<span class="badge-ex badge" style="position:static;font-size:.7rem">Exemplo</span>' : ''}</p>
-          <p class="r-sub">${BRL.format(p.preco)} · ${esc(p.volumeMl)} ml · ${p.estoque} em estoque</p>
+          <p class="r-sub">${[p.marca, p.familia, p.genero].filter(Boolean).map(esc).join(' · ')}${p.marca || p.familia || p.genero ? '<br>' : ''}${BRL.format(p.preco)} · ${esc(p.volumeMl)} ml · ${p.estoque} em estoque</p>
           <span class="pill ${p.status === 'ativo' ? 'ok' : 'off'}">${p.status === 'ativo' ? 'Ativo na loja' : 'Pausado'}</span>
         </div>
         <div class="r-actions">
@@ -232,6 +232,16 @@
     $('#dlg-perfume-titulo').textContent = p ? 'Editar perfume' : 'Novo perfume';
     $('#perfume-id').value = p ? p.id : '';
     $('#perfume-nome').value = p ? p.nome : '';
+    const opc = TG.OPCOES_PERFUME;
+    [['familia', 'Não informar'], ['genero', 'Não informar'], ['concentracao', 'Não informar']].forEach(([campo, vazio]) => {
+      const sel = $('#perfume-' + campo);
+      const valores = opc[campo].slice();
+      if (p && p[campo] && !valores.includes(p[campo])) valores.push(p[campo]);
+      sel.innerHTML = `<option value="">${vazio}</option>` + valores.map(v => `<option>${esc(v)}</option>`).join('');
+      sel.value = p ? (p[campo] || '') : '';
+    });
+    $('#perfume-marca').value = p ? (p.marca || '') : '';
+    $('#perfume-notas').value = p ? (p.notas || '') : '';
     $('#perfume-preco').value = p ? p.preco : '';
     $('#perfume-volume').value = p ? p.volumeMl : '';
     $('#perfume-estoque').value = p ? p.estoque : 0;
@@ -248,6 +258,11 @@
     const dados = {
       id: $('#perfume-id').value || undefined,
       nome: $('#perfume-nome').value.trim(),
+      marca: $('#perfume-marca').value.trim(),
+      familia: $('#perfume-familia').value,
+      genero: $('#perfume-genero').value,
+      concentracao: $('#perfume-concentracao').value,
+      notas: $('#perfume-notas').value.trim(),
       preco: Number($('#perfume-preco').value),
       volumeMl: Number($('#perfume-volume').value) || 0,
       estoque: Math.max(0, Math.floor(Number($('#perfume-estoque').value) || 0)),

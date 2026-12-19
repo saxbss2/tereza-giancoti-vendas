@@ -274,12 +274,17 @@
           <span class="badge badge-beta">BETA</span>
           ${p.exemplo ? '<span class="badge badge-ex">Exemplo</span>' : ''}`)}
         <div class="card-body">
+          ${p.marca ? `<p class="pf-marca">${esc(p.marca)}</p>` : ''}
           <h3 class="card-title">${esc(p.nome)}</h3>
           ${p.descricao ? `<p class="desc">${esc(p.descricao)}</p>` : ''}
           <ul class="card-meta" aria-label="Características">
-            ${p.volumeMl ? `<li>${icone('i-gota')}${esc(p.volumeMl)} ml</li>` : ''}
+            ${p.familia ? `<li title="Cheiro">${icone('i-folha')}${esc(p.familia)}</li>` : ''}
+            ${p.genero ? `<li title="Para quem">${icone('i-pessoas')}${esc(p.genero)}</li>` : ''}
+            ${p.concentracao ? `<li title="Concentração">${icone('i-frasco')}${esc(p.concentracao)}</li>` : ''}
+            ${p.volumeMl ? `<li title="Volume">${icone('i-gota')}${esc(p.volumeMl)} ml</li>` : ''}
             <li class="${esgotado ? 'out' : baixo ? 'low' : ''}">${icone('i-caixa')}${estoqueTxt}</li>
           </ul>
+          ${p.notas ? `<p class="pf-notas"><span>Notas</span>${esc(p.notas)}</p>` : ''}
           <div class="price"><small>PREÇO UNITÁRIO</small>${BRL.format(p.preco)}</div>
           <div class="perfume-foot">
             <div class="stepper" role="group" aria-label="Quantidade de ${esc(p.nome)}">
@@ -296,9 +301,38 @@
       </article>`;
   }
 
+  const filtroPerfume = { familia: '', genero: '' };
+
+  function chipsHtml(campo, valores, rotuloTodos) {
+    const atual = filtroPerfume[campo];
+    return [['', rotuloTodos], ...valores.map(v => [v, v])].map(([v, t]) =>
+      `<button type="button" class="chip" data-filtro-${campo}="${esc(v)}" aria-pressed="${atual === v}">${esc(t)}</button>`).join('');
+  }
+
+  function renderFiltrosPerfume(todos) {
+    const uniq = campo => [...new Set(todos.map(p => p[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const familias = uniq('familia'), generos = uniq('genero');
+    if (!familias.includes(filtroPerfume.familia)) filtroPerfume.familia = '';
+    if (!generos.includes(filtroPerfume.genero)) filtroPerfume.genero = '';
+    $('#pf-chips-familia').innerHTML = familias.length > 1 ? `<span class="chips-label">Cheiro</span>${chipsHtml('familia', familias, 'Todos')}` : '';
+    $('#pf-chips-genero').innerHTML = generos.length > 1 ? `<span class="chips-label">Para quem</span>${chipsHtml('genero', generos, 'Todos')}` : '';
+    $('#pf-filtros').hidden = familias.length < 2 && generos.length < 2;
+  }
+
   function renderPerfumes() {
-    const lista = TG.perfumes(true);
+    const todos = TG.perfumes(true);
+    renderFiltrosPerfume(todos);
+    const lista = todos.filter(p => (!filtroPerfume.familia || p.familia === filtroPerfume.familia) && (!filtroPerfume.genero || p.genero === filtroPerfume.genero));
     const raiz = $('#lista-perfumes');
+    if (!lista.length && todos.length) {
+      raiz.innerHTML = `
+        <div class="empty-state">
+          <h3>Nenhum perfume com esse filtro</h3>
+          <p>Tente outro cheiro ou veja todos.</p>
+          <button type="button" class="btn btn-gold" data-limpar-pf>Ver todos os perfumes</button>
+        </div>`;
+      return;
+    }
     if (!lista.length) {
       raiz.innerHTML = `
         <div class="empty-state">
@@ -504,6 +538,16 @@
     $('#cp-qtd').addEventListener('change', atualizarTotal);
     $('#cp-tel').addEventListener('input', ev => { ev.target.value = mascaraTel(ev.target.value); });
     $('#cp-slide').addEventListener('confirmar', enviarPedido);
+    $('#perfumes').addEventListener('click', ev => {
+      const f = ev.target.closest('[data-filtro-familia],[data-filtro-genero]');
+      if (f) {
+        const campo = 'filtroFamilia' in f.dataset ? 'familia' : 'genero';
+        filtroPerfume[campo] = f.dataset[campo === 'familia' ? 'filtroFamilia' : 'filtroGenero'];
+        renderPerfumes();
+        return;
+      }
+      if (ev.target.closest('[data-limpar-pf]')) { filtroPerfume.familia = ''; filtroPerfume.genero = ''; renderPerfumes(); }
+    });
     $('#cp-form').addEventListener('submit', ev => ev.preventDefault());
 
     // Fechar diálogos: botão com data-close ou toque no fundo

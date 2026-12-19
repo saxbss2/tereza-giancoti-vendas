@@ -22,8 +22,8 @@
   ];
 
   const EXEMPLO_PERFUMES = [
-    { id: 'pf-1', exemplo: true, status: 'ativo', nome: 'Perfume Exemplo Amadeirado', descricao: 'Produto de exemplo. Substitua pelos dados reais.', preco: 189.9, volumeMl: 100, estoque: 12, foto: '' },
-    { id: 'pf-2', exemplo: true, status: 'ativo', nome: 'Perfume Exemplo Floral', descricao: 'Produto de exemplo. Substitua pelos dados reais.', preco: 149.9, volumeMl: 75, estoque: 2, foto: '' }
+    { id: 'pf-1', exemplo: true, status: 'ativo', nome: 'Perfume Exemplo Amadeirado', marca: 'Marca Exemplo', familia: 'Amadeirado', genero: 'Masculino', concentracao: 'Eau de Parfum', notas: 'Bergamota, cedro, âmbar', descricao: 'Produto de exemplo. Substitua pelos dados reais.', preco: 189.9, volumeMl: 100, estoque: 12, foto: '' },
+    { id: 'pf-2', exemplo: true, status: 'ativo', nome: 'Perfume Exemplo Floral', marca: 'Marca Exemplo', familia: 'Floral', genero: 'Feminino', concentracao: 'Eau de Toilette', notas: 'Pera, rosa, baunilha', descricao: 'Produto de exemplo. Substitua pelos dados reais.', preco: 149.9, volumeMl: 75, estoque: 2, foto: '' }
   ];
 
   function novoEstado() {
@@ -44,6 +44,11 @@
     try {
       const bruto = LS && LS.getItem(KEY);
       estado = bruto ? Object.assign(novoEstado(), JSON.parse(bruto)) : novoEstado();
+      // perfumes de exemplo salvos antes das etiquetas: completa marca, cheiro etc.
+      estado.perfumes.forEach(p => {
+        const ex = p.exemplo && EXEMPLO_PERFUMES.find(x => x.id === p.id);
+        if (ex) Object.keys(ex).forEach(k => { if (p[k] === undefined) p[k] = ex[k]; });
+      });
     } catch (e) {
       estado = novoEstado();
     }
@@ -184,6 +189,11 @@
     carregar, salvar, chaveData, dataDeChave, hojeChave, statusDia, definirDia,
     imoveis, salvarImovel, removerImovel,
     perfumes, salvarPerfume, removerPerfume,
+    OPCOES_PERFUME: {
+      familia: ['Amadeirado', 'Floral', 'Cítrico', 'Oriental', 'Frutado', 'Fresco', 'Aquático', 'Gourmand', 'Aromático', 'Especiado', 'Chipre', 'Fougère'],
+      genero: ['Feminino', 'Masculino', 'Compartilhável'],
+      concentracao: ['Parfum', 'Eau de Parfum', 'Eau de Toilette', 'Eau de Cologne', 'Body splash']
+    },
     novoLead, novoPedido, mudarStatusPedido,
     registrarEvento, metricas, leadsNovos, marcarLeadsVistos,
     get estado() { return estado; },

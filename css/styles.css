@@ -41,8 +41,9 @@
   --focus: 0 0 0 3px rgba(200, 168, 120, .55);
 
   /* Tipografia */
-  --serif: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
+  --serif: "TG Numeros", "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
   --caps: "Cinzel", "Trajan Pro", Georgia, serif;
+  --num: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Movimento */
@@ -378,7 +379,7 @@ em { font-style: italic; }
 .card-meta li svg { width: 14px; height: 14px; color: var(--gold-deep); }
 .card-meta li.low { color: var(--gold-deep); border-color: #e3cfae; background: #fbf3e5; }
 .card-meta li.out { color: var(--no); border-color: var(--no-line); background: var(--no-bg); }
-.price { margin-top: auto; padding-top: .4rem; font-family: var(--serif); font-size: 1.85rem; font-weight: 600; color: var(--brown); line-height: 1.1; }
+.price { margin-top: auto; padding-top: .4rem; font-family: var(--num); font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--brown); line-height: 1.1; }
 .price small { display: block; font-family: var(--caps); font-size: .62rem; letter-spacing: .26em; color: var(--muted); font-weight: 500; margin-bottom: .2rem; }
 .card-actions { display: grid; gap: .6rem; margin-top: .35rem; }
 details.more { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .55rem; }
@@ -409,7 +410,7 @@ details.more p { margin: .25rem 0 .3rem; animation: abrir .35s var(--ease); }
 .step:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 .step::before {
   counter-increment: passo; content: "0" counter(passo);
-  font-family: var(--serif); font-size: 3rem; font-weight: 500; line-height: 1; color: var(--gold); display: block; margin-bottom: .75rem;
+  font-family: var(--num); font-size: 2.3rem; font-weight: 500; letter-spacing: -.03em; line-height: 1; color: var(--gold); display: block; margin-bottom: .75rem;
 }
 .step h3 { font-size: 1.4rem; }
 .step p { color: var(--muted); margin: 0; font-size: .95rem; }
@@ -475,7 +476,7 @@ details.more p { margin: .25rem 0 .3rem; animation: abrir .35s var(--ease); }
 .stepper output.bump { animation: bump .3s var(--spring); }
 @keyframes bump { 40% { transform: scale(1.35); } }
 .perfume-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding-top: .25rem; }
-.perfume-foot .total { text-align: right; font-family: var(--serif); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
+.perfume-foot .total { text-align: right; font-family: var(--num); font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .perfume-foot .total small { display: block; font-family: var(--caps); font-size: .6rem; letter-spacing: .24em; color: var(--muted-dark); font-weight: 500; }
 
 /* ==========================================================================
@@ -493,7 +494,7 @@ details.more p { margin: .25rem 0 .3rem; animation: abrir .35s var(--ease); }
 .channel:hover .ic { transform: rotate(-8deg) scale(1.08); background: var(--gold); color: var(--espresso); }
 .channel .ic svg { width: 24px; height: 24px; }
 .channel .lbl { font-family: var(--caps); font-size: .7rem; letter-spacing: .28em; color: var(--muted); }
-.channel strong { display: block; font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.1; margin-top: .2rem; }
+.channel strong { display: block; font-family: var(--num); font-size: 1.6rem; letter-spacing: -.02em; font-weight: 600; line-height: 1.1; margin-top: .2rem; }
 .channel .cta { display: inline-flex; align-items: center; gap: .4rem; color: var(--gold-deep); font-weight: 500; font-size: .92rem; margin-top: .6rem; }
 .channel .cta svg { width: 16px; height: 16px; transition: transform var(--t) var(--spring); }
 .channel:hover .cta svg { transform: translateX(5px); }
@@ -557,7 +558,7 @@ dialog[open]::backdrop { animation: fade-in .35s var(--ease); }
 .notice { font-size: .88rem; background: var(--sand); color: var(--ink); border-radius: var(--r-sm); padding: .8rem .95rem; margin: 0; border: 1px solid var(--line); }
 .notice strong { font-weight: 600; }
 .summary-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1rem; border-radius: var(--r); background: var(--paper); border: 1px solid var(--line); }
-.summary-row .big { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; color: var(--brown); }
+.summary-row .big { font-family: var(--num); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--brown); }
 
 fieldset.choice { border: 0; padding: 0; margin: 0; display: grid; gap: .55rem; grid-template-columns: 1fr 1fr; }
 fieldset.choice legend { font-size: .8rem; font-weight: 600; padding: 0; margin-bottom: .55rem; letter-spacing: .02em; }
@@ -686,7 +687,7 @@ fieldset.choice legend { font-size: .8rem; font-weight: 600; padding: 0; margin-
 }
 .kpi:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .kpi .k-label { font-family: var(--caps); font-size: .64rem; letter-spacing: .22em; color: var(--muted); }
-.kpi .k-value { font-family: var(--serif); font-size: 2.6rem; font-weight: 600; line-height: 1.1; color: var(--brown); font-variant-numeric: tabular-nums; }
+.kpi .k-value { font-family: var(--num); font-size: 2.2rem; letter-spacing: -.03em; font-weight: 600; line-height: 1.1; color: var(--brown); font-variant-numeric: tabular-nums; }
 .kpi .k-sub { font-size: .8rem; color: var(--muted); }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.25rem; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -796,6 +797,30 @@ tbody tr:hover { background: #fdf9f2; }
 }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 
+
+
+/* ---------- Perfumes: marca, notas e filtros ---------- */
+.pf-marca { margin: 0 0 -.2rem; font-family: var(--caps); font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+.pf-notas { margin: 0; font-size: .86rem; color: var(--muted-dark); line-height: 1.5; }
+.pf-notas span { display: inline-block; margin-right: .45rem; font-family: var(--caps); font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-soft); }
+.pf-filtros { display: grid; gap: .7rem; margin-bottom: 1.75rem; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.chips:empty { display: none; }
+.chips-label { font-family: var(--caps); font-size: .64rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-dark); margin-right: .35rem; min-width: 6.5rem; }
+.chip {
+  font: 500 .88rem/1 var(--sans); padding: .6rem 1rem; min-height: 40px; border-radius: 999px; cursor: pointer;
+  color: var(--cream); background: rgba(250,246,239,.05); border: 1px solid rgba(227,203,155,.22);
+  transition: background-color var(--t) var(--ease), border-color var(--t) var(--ease), color var(--t) var(--ease), transform var(--t) var(--spring);
+}
+.chip:hover { border-color: var(--gold); transform: translateY(-1px); }
+.chip:focus-visible { outline: none; box-shadow: var(--focus); }
+.chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--espresso); }
+@media (max-width: 639px) {
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem; padding: 0 1.25rem .2rem; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .chips-label { min-width: auto; flex: none; }
+}
 
 /* ---------- Deslize para confirmar (tg-slide-confirm) ---------- */
 tg-slide-confirm { display: block; width: 100%; --sc-p: 0; }
